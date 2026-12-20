@@ -109,6 +109,7 @@ function animateValue(el, end, decimals, suffix, delay){
   }, delay);
 }
 function fmt(n,d){ return Number(n).toFixed(d===undefined?2:d); }
+const ICO_MAP = {'Seam Thickness':['ST','#FF8A00'],'Seam Length':['SL','#0A84FF'],'Body Hook':['BH','#34C759'],'Cover Hook':['CH','#AF52DE'],'%BHB':['%B','#FF375F'],'Freespace':['FS','#00B8D4'],'Actual Overlap':['AO','#FF9F0A'],'% Overlap':['%O','#5E5CE6']};
 function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 
 /* ============ APP ============ */
@@ -145,7 +146,7 @@ class App{
       toast:$('toast'), toastText:$('toastText'),
       sheetBackdrop:$('sheetBackdrop'), sheet:$('sheet'), sheetTitle:$('sheetTitle'), sheetBody:$('sheetBody'), sheetClose:$('sheetClose'), sheetHandleZone:$('sheetHandleZone'),
       alertBackdrop:$('alertBackdrop'), alertBox:$('alertBox'), alertTitle:$('alertTitle'), alertMessage:$('alertMessage'), alertActions:$('alertActions'),
-      brandBadge:$('brandBadge'),
+      brandBadge:$('brandBadge'), keypad:$('keypad'), keypadHandle:$('keypadHandle'),
       consentGate:$('consentGate'), consentAgreeBtn:$('consentAgreeBtn'), consentDeclineBtn:$('consentDeclineBtn'),
       blockedGate:$('blockedGate'), reconsiderBtn:$('reconsiderBtn'),
       devPanel:$('devPanel'), devRefreshBtn:$('devRefreshBtn'), devClearAllBtn:$('devClearAllBtn'), devLogoutBtn:$('devLogoutBtn'),
@@ -200,6 +201,8 @@ class App{
     this.initModeSegmented();
     this.initScrollBehavior();
     this.initFieldFocusFX();
+    this.initKeypad();
+    this.initFX();
     this.bindStaticEvents();
     this.buildMeasureTable();
     this.renderAll();
@@ -255,6 +258,7 @@ class App{
     if(view==='history') this.renderHistoryList();
     if(view==='settings') this.renderSettingsForms();
     this.layoutAllIndicators();
+    this.syncKeypadContext();
     vibrate(6);
   }
 
@@ -315,7 +319,6 @@ class App{
     this.dom.rowProfile.addEventListener('click', ()=>this.openProfilePicker());
     this.dom.rowBody.addEventListener('click', ()=>this.openBodyPicker());
     this.dom.rowEoe.addEventListener('click', ()=>this.openEoePicker());
-    this.dom.generateBtn.addEventListener('click', ()=>this.handleCalculate());
     this.dom.clearBtn.addEventListener('click', ()=>this.clearCalculatorInputs());
     this.dom.addProfileBtn.addEventListener('click', ()=>this.handleAddProfile());
     this.dom.saveSettingsBtn.addEventListener('click', ()=>this.handleSaveSettings());
@@ -608,6 +611,7 @@ class App{
   switchApp(appId){
     if(appId===this.activeApp){ this.closeSheet(); return; }
     this.activeApp = appId;
+    this.dom.navbar.classList.toggle('has-tabs', appId==='doubleseam');
     this.dom.doubleSeamApp.classList.toggle('hidden', appId!=='doubleseam');
     this.dom.timingOutputApp.classList.toggle('hidden', appId!=='timing');
     this.dom.spcSeamerApp.classList.toggle('hidden', appId!=='spc-seamer');
@@ -632,6 +636,7 @@ class App{
     this.closeSheet();
     this.dom.scrollArea.scrollTo({top:0, behavior:'auto'});
     this.layoutAllIndicators();
+    this.syncKeypadContext();
     vibrate(10);
   }
 
@@ -670,8 +675,8 @@ class App{
     const row = document.createElement('div');
     row.className = 'timing-stop-row';
     row.dataset.stopId = id;
-    row.innerHTML = '<div class="timing-stop-field"><label>Dari</label><input type="text" class="timing-stop-start" placeholder="HH:MM"></div>'
-      + '<div class="timing-stop-field"><label>Sampai</label><input type="text" class="timing-stop-end" placeholder="HH:MM"></div>'
+    row.innerHTML = '<div class="timing-stop-field"><label>Dari</label><input type="text" class="timing-stop-start" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5"></div>'
+      + '<div class="timing-stop-field"><label>Sampai</label><input type="text" class="timing-stop-end" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5"></div>'
       + '<button type="button" class="timing-stop-remove" aria-label="Hapus Time Stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>';
     this.dom.timingStopList.appendChild(row);
     vibrate(8);
@@ -877,7 +882,7 @@ class App{
       html += '<tr><td class="spc-row-label"><span class="spc-dot '+dotClass+'"></span>'+point+'</td>';
       for(let i=1;i<=8;i++){
         html += '<td><div class="spc-cell-wrap"><span class="spc-cell-prefix">'+spec.prefixStr+'</span>'
-          + '<input type="text" class="spc-cell-input spc-seamer-input" data-row="'+point+'" data-col="'+i+'" placeholder="00" inputmode="numeric" maxlength="2"></div></td>';
+          + '<input type="text" class="spc-cell-input spc-seamer-input" data-row="'+point+'" data-col="'+i+'" placeholder="00" inputmode="none" autocomplete="off" maxlength="2"></div></td>';
       }
       html += '</tr>';
     });
@@ -1036,7 +1041,7 @@ class App{
     this.dom.spcSlitterResetBtn.addEventListener('click', ()=>this.spcSlitterReset());
     this.dom.spcSlitterGenerateBtn.addEventListener('click', ()=>this.spcSlitterGenerate());
     this.dom.spcSlitterPdfBtn.addEventListener('click', ()=>this.openSpcExportForm('slitter'));
-    this.dom.spcSlitterLajur9Toggle.addEventListener('change', ()=>this.spcSlitterRenderInputTable());
+    this.dom.spcSlitterLajur9Toggle.addEventListener('change', ()=>{ vibrate(10); this.spcSlitterRenderInputTable(); });
     this.spcSlitterRegisterPocketDividerPlugin();
     this.spcSlitterRenderInputTable();
   }
@@ -1148,7 +1153,7 @@ class App{
         html += '<tr><td class="spc-row-label"><span class="spc-dot '+dotClass+'"></span>'+point+'</td>';
         for(let i=1;i<=totalCols;i++){
           html += '<td><div class="spc-cell-wrap"><span class="spc-cell-prefix">'+spec.prefixStr+'</span>'
-            + '<input type="text" class="spc-cell-input spc-slitter-input" data-row="'+point+'" data-col="'+i+'" placeholder="00" inputmode="numeric"></div></td>';
+            + '<input type="text" class="spc-cell-input spc-slitter-input" data-row="'+point+'" data-col="'+i+'" placeholder="00" inputmode="none" autocomplete="off"></div></td>';
         }
         html += '</tr>';
       });
@@ -1160,7 +1165,7 @@ class App{
         const dotClass = r.id.includes('A') ? 'spc-slitter-dot-a' : 'spc-slitter-dot-b';
         html += '<tr><td class="spc-row-label"><span class="spc-dot '+dotClass+'"></span>'+r.label+'</td>';
         for(let i=1;i<=6;i++){
-          html += '<td><div class="spc-cell-wrap"><input type="text" class="spc-cell-input spc-cell-input-center spc-slitter-input" data-row="'+r.id+'" data-col="'+i+'" placeholder="0" inputmode="text"></div></td>';
+          html += '<td><div class="spc-cell-wrap"><input type="text" class="spc-cell-input spc-cell-input-center spc-slitter-input" data-row="'+r.id+'" data-col="'+i+'" placeholder="0" inputmode="none" autocomplete="off" data-kp="neg"></div></td>';
         }
         html += '</tr>';
       });
@@ -1869,26 +1874,27 @@ class App{
   buildMeasureTable(){
     const points = this.state.mode==='1' ? 1 : 3;
     const params = ['Seam Thickness','Seam Length','Body Hook','Cover Hook'];
-    let head = '<div class="measure-head-row"><span class="measure-head-label">Parameter</span><div class="measure-head-cols">';
-    for(let i=0;i<points;i++) head += '<span>Titik '+String.fromCharCode(65+i)+'</span>';
-    head += '</div></div>';
-    this.dom.measureHead.innerHTML = head;
-
-    let body = params.map(p=>{
-      const label = p.replace(' ','<br>');
-      const inputs = Array.from({length:points},(_,i)=>
-        '<input type="text" inputmode="decimal" class="measure-input" data-param="'+p+'" data-idx="'+i+'" placeholder="0.00">'
-      ).join('');
-      return '<div class="measure-row"><span class="measure-label">'+label+'</span><div class="measure-inputs">'+inputs+'</div></div>';
-    }).join('');
-    this.dom.measureBody.innerHTML = body;
+    this.dom.measureHead.innerHTML = '';
+    let html = '<table class="measure-table"><thead><tr><th>Parameter</th>';
+    if(points===1) html += '<th>Nilai</th>';
+    else for(let i=0;i<points;i++) html += '<th>'+String.fromCharCode(65+i)+'</th>';
+    html += '</tr></thead><tbody>';
+    params.forEach(p=>{
+      html += '<tr><th scope="row">'+p+'</th>';
+      for(let i=0;i<points;i++)
+        html += '<td><input type="text" inputmode="none" autocomplete="off" class="measure-input" data-param="'+p+'" data-idx="'+i+'" placeholder="0.00"></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    this.dom.measureBody.innerHTML = html;
+    this.activeInput = null;
     this.attachMeasureInputEvents();
   }
   attachMeasureInputEvents(){
     const inputs = Array.from(this.dom.measureBody.querySelectorAll('.measure-input'));
     inputs.forEach((input, idx)=>{
-      input.addEventListener('focus', ()=>{ input.select(); });
       input.addEventListener('input', ()=>{
+        delete input.dataset.fresh;
         let val = input.value;
         if(val.includes(',')){ val = val.replace(',', '.'); input.value = val; }
         if(!/^[0-9.]*$/.test(val)){ input.value = val.replace(/[^0-9.]/g,''); val = input.value; }
@@ -1937,401 +1943,23 @@ class App{
     };
   }
 
-  clearCalculatorInputs(){
-    this.dom.measureBody.querySelectorAll('.measure-input').forEach(inp=>{ inp.value=''; inp.classList.remove('spec-fail'); });
-    this.dom.headNoInput.value = '';
-    this.dom.resultContainer.innerHTML = '';
-    vibrate(10);
+  /* ---------- keypad global (papan angka untuk semua layar) ---------- */
+  isKpInput(el){ return !!(el && el.matches && el.matches('input[inputmode="none"]')); }
+  kpMode(input){
+    if(input.dataset.kp) return input.dataset.kp;
+    if(input.classList.contains('measure-input') || input.classList.contains('mini-field')) return 'dec';
+    return 'int';
   }
-
-  /* ---------- calculate ---------- */
-  handleCalculate(){
-    const inputs = this.getCalculatorInputs();
-    if(!inputs) return;
-    const btn = this.dom.generateBtn;
-    const originalHTML = btn.innerHTML;
-    btn.innerHTML = '<span class="spinner"></span><span>Menghitung…</span>';
-    btn.setAttribute('disabled','');
-    setTimeout(()=>{
-      try{
-        const profile = this.storage.getActiveProfile();
-        const resultData = this.calculator.calculate(inputs, profile.standards);
-        resultData.standards = JSON.parse(JSON.stringify(profile.standards));
-        this.currentResult = resultData;
-        this.storage.addHistory(resultData);
-        this.logActivityToFirebase(resultData);
-        this.renderResult(resultData);
-        vibrate(resultData.overallStatus==='pass' ? [12] : [12,40,12]);
-      }catch(err){
-        console.error('Gagal menghitung:', err);
-        this.showToast('Gagal menghitung: '+(err.message||'terjadi kesalahan tak terduga'));
-      }finally{
-        btn.innerHTML = originalHTML;
-        btn.removeAttribute('disabled');
-      }
-    }, 380);
+  kpContainer(){
+    if(this.activeApp==='doubleseam') return document.getElementById('view-'+this.activeView);
+    return ({timing:this.dom.timingOutputApp, 'spc-seamer':this.dom.spcSeamerApp, 'spc-slitter':this.dom.spcSlitterApp})[this.activeApp] || document;
   }
-
-  /* ---------- render: profile select / list ---------- */
-  renderAll(){
-    const active = this.storage.getActiveProfile();
-    this.dom.profileValue.textContent = active.name;
-    this.renderProfileList();
-    this.renderSettingsForms();
-    if(this.activeView==='history') this.renderHistoryList();
+  kpVisibleInputs(root){
+    return Array.from((root||this.kpContainer()).querySelectorAll('input[inputmode="none"]')).filter(i=>i.offsetParent!==null);
   }
-
-  renderProfileList(){
-    const profiles = this.storage.getProfiles();
-    const activeId = this.storage.getActiveProfileId();
-    this.dom.profileListContainer.innerHTML = Object.entries(profiles).map(([id,p])=>{
-      const trailing = id==='default'
-        ? '<span class="default-tag">Default</span>'
-        : '<button class="icon-btn danger profile-delete-btn" data-id="'+id+'" style="width:30px;height:30px;">'+ICON_MINUS_CIRCLE+'</button>';
-      return '<div class="list-row tappable profile-row'+(id===activeId?' active-profile':'')+'" data-id="'+id+'">'
-        + '<div class="profile-row-inner"><span class="row-label">'+p.name+'</span>'
-        + '<svg class="profile-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>'
-        + trailing + '</div>';
-    }).join('');
-
-    this.dom.profileListContainer.querySelectorAll('.profile-row').forEach(row=>{
-      row.addEventListener('click', (e)=>{
-        if(e.target.closest('.profile-delete-btn')) return;
-        this.storage.setActiveProfile(row.dataset.id);
-        this.renderAll();
-        vibrate(6);
-      });
-    });
-    this.dom.profileListContainer.querySelectorAll('.profile-delete-btn').forEach(btn=>{
-      btn.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        this.openAlert('Hapus Profile?', 'Standar dan pengaturan pada profile ini akan dihapus permanen.', [
-          {text:'Batal', style:'cancel'},
-          {text:'Hapus', style:'destructive', onClick:()=>{ this.storage.deleteProfile(btn.dataset.id); this.renderAll(); }}
-        ]);
-      });
-    });
-  }
-
-  handleAddProfile(){
-    const name = this.dom.newProfileName.value.trim();
-    if(!name) return;
-    this.storage.addProfile(name);
-    this.dom.newProfileName.value = '';
-    this.renderAll();
-    vibrate(10);
-  }
-
-  /* ---------- settings forms ---------- */
-  renderSettingsForms(){
-    const profile = this.storage.getActiveProfile();
-    if(!profile) return;
-    this.dom.editingProfileName.textContent = profile.name;
-    const { standards } = profile;
-    const build = (keys)=> keys.map(key=>{
-      const s = standards[key] || {min:null,max:null};
-      return '<div class="setting-item"><label>'+key+'</label><div class="setting-inputs">'
-        + '<input type="number" step="0.01" class="mini-field" placeholder="Min" data-key="'+key+'" data-type="min" value="'+(s.min ?? '')+'">'
-        + '<span class="field-dash">–</span>'
-        + '<input type="number" step="0.01" class="mini-field" placeholder="Max" data-key="'+key+'" data-type="max" value="'+(s.max ?? '')+'">'
-        + '</div></div>';
-    }).join('');
-    this.dom.panelGeneral.innerHTML = build(['Seam Thickness','Seam Length','Body Hook','Cover Hook','%BHB','Freespace']);
-    this.dom.panelOverlap.innerHTML = build(['Actual Overlap','% Overlap']);
-  }
-
-  handleSaveSettings(){
-    const activeId = this.storage.getActiveProfileId();
-    const currentProfile = this.storage.getActiveProfile();
-    const newStandards = JSON.parse(JSON.stringify(currentProfile.standards));
-    document.querySelectorAll('#view-settings input[data-key]').forEach(input=>{
-      const { key, type } = input.dataset;
-      const val = input.value.trim();
-      if(!newStandards[key]) newStandards[key] = {min:null,max:null};
-      newStandards[key][type] = val==='' ? null : parseFloat(val);
-    });
-    this.storage.updateStandards(activeId, newStandards);
-    const label = this.dom.saveLabel, icon = this.dom.saveIcon;
-    const prevLabel = label.textContent;
-    icon.innerHTML = '<path d="M5 13l4 4L19 7"/>';
-    label.textContent = 'Tersimpan';
-    vibrate(12);
-    setTimeout(()=>{ icon.innerHTML = '<path d="M12 5v14M5 12h14"/>'; label.textContent = prevLabel; }, 1400);
-  }
-
-  handleResetStandards(){
-    this.openAlert('Reset Standar?', 'Nilai toleransi profile ini akan dikembalikan ke pengaturan pabrik.', [
-      {text:'Batal', style:'cancel'},
-      {text:'Reset', style:'destructive', onClick:()=>{
-        const activeId = this.storage.getActiveProfileId();
-        this.storage.updateStandards(activeId, this.storage.getDefaultStandards());
-        this.renderSettingsForms();
-      }}
-    ]);
-  }
-
-  /* ---------- history ---------- */
-  handleClearHistory(){
-    this.openAlert('Hapus Semua Riwayat?', 'Seluruh log pengukuran yang tersimpan akan dihapus permanen.', [
-      {text:'Batal', style:'cancel'},
-      {text:'Hapus Semua', style:'destructive', onClick:()=>{ this.storage.clearHistory(); this.renderHistoryList(); }}
-    ]);
-  }
-
-  renderHistoryList(){
-    const history = this.storage.getHistory();
-    if(history.length===0){
-      this.dom.historyListContainer.innerHTML =
-        '<div class="empty-state">'
-        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>'
-        + '<h4>Belum Ada Pengukuran</h4><p>Hasil kalkulasi akan muncul di sini.</p></div>';
-      return;
-    }
-    this.dom.historyListContainer.innerHTML = history.map((record, index)=>{
-      const date = new Date(record.timestamp).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'});
-      const headText = record.inputs.headNo ? ('H#'+record.inputs.headNo) : '';
-      const statusLabel = record.overallStatus==='pass' ? 'LOLOS' : 'GAGAL';
-      return '<div class="swipe-wrap" data-timestamp="'+record.timestamp+'">'
-        + '<div class="swipe-actions"><button class="swipe-delete" data-timestamp="'+record.timestamp+'">'+ICON_TRASH+'<span>Hapus</span></button></div>'
-        + '<div class="swipe-content"><div class="card history-card '+record.overallStatus+'" data-index="'+index+'">'
-        + '<div class="history-head"><div class="history-meta"><span class="history-profile">'+record.inputs.profileName+'</span><span class="history-date">'+date+'</span></div>'
-        + '<span class="status-pill '+record.overallStatus+'">'+statusLabel+(headText?(' · '+headText):'')+'</span></div>'
-        + '<div class="history-details">'+this.generateResultHTML(record, true, index)+'</div>'
-        + '</div></div></div>';
-    }).join('');
-
-    this.dom.historyListContainer.querySelectorAll('.swipe-content').forEach(el=>this.makeSwipeable(el));
-  }
-
-  makeSwipeable(contentEl){
-    const wrap = contentEl.closest('.swipe-wrap');
-    let startX=0, startY=0, curX=0, dragging=false, decided=false, open=false;
-    const OPEN_X = -84;
-    const onDown = (e)=>{
-      startX = (e.touches?e.touches[0].clientX:e.clientX);
-      startY = (e.touches?e.touches[0].clientY:e.clientY);
-      dragging=true; decided=false;
-    };
-    const onMove = (e)=>{
-      if(!dragging) return;
-      const x = (e.touches?e.touches[0].clientX:e.clientX);
-      const y = (e.touches?e.touches[0].clientY:e.clientY);
-      const dx = x-startX, dy = y-startY;
-      if(!decided){
-        if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>8) decided='h';
-        else if(Math.abs(dy)>8) decided='v';
-        else return;
-      }
-      if(decided!=='h') return;
-      let base = open ? OPEN_X : 0;
-      let next = base + dx;
-      next = Math.max(OPEN_X-16, Math.min(0, next));
-      curX = next;
-      contentEl.style.transition = 'none';
-      contentEl.style.transform = 'translateX('+next+'px)';
-    };
-    const onUp = ()=>{
-      if(!dragging) return;
-      dragging=false;
-      contentEl.style.transition = '';
-      if(decided==='h'){
-        if(curX < OPEN_X/2){ contentEl.style.transform='translateX('+OPEN_X+'px)'; open=true; }
-        else { contentEl.style.transform='translateX(0)'; open=false; }
-      } else if(decided!=='h' && open){
-        contentEl.style.transform='translateX(0)'; open=false;
-      }
-      decided=false;
-    };
-    contentEl.addEventListener('mousedown', onDown);
-    contentEl.addEventListener('touchstart', onDown, {passive:true});
-    window.addEventListener('mousemove', onMove);
-    contentEl.addEventListener('touchmove', onMove, {passive:true});
-    window.addEventListener('mouseup', onUp);
-    contentEl.addEventListener('touchend', onUp);
-
-    const delBtn = wrap.querySelector('.swipe-delete');
-    delBtn.addEventListener('click', ()=>{
-      const ts = parseFloat(wrap.dataset.timestamp);
-      wrap.style.transition = 'max-height .3s var(--ease-out), opacity .3s var(--ease-out), margin .3s var(--ease-out)';
-      wrap.style.maxHeight = wrap.offsetHeight+'px';
-      requestAnimationFrame(()=>{
-        wrap.style.maxHeight = '0px';
-        wrap.style.opacity = '0';
-        wrap.style.marginBottom = '0px';
-      });
-      vibrate(14);
-      setTimeout(()=>{ this.storage.deleteHistoryAt(ts); this.renderHistoryList(); }, 300);
-    });
-  }
-
-  toggleHistoryDetail(cardEl){
-    const wrapper = cardEl.querySelector('.history-details');
-    const isOpen = cardEl.classList.contains('expanded');
-    document.querySelectorAll('.history-card.expanded').forEach(c=>{
-      if(c!==cardEl){ c.classList.remove('expanded'); c.querySelector('.history-details').style.maxHeight = null; }
-    });
-    if(isOpen){ cardEl.classList.remove('expanded'); wrapper.style.maxHeight = null; }
-    else { cardEl.classList.add('expanded'); wrapper.style.maxHeight = wrapper.scrollHeight+'px'; }
-  }
-
-  /* ---------- result rendering ---------- */
-  generateResultHTML(record, showRaw, historyIndex){
-    const { inputs, results, checks, overlapPoints } = record;
-    const dataAttr = historyIndex!==undefined && historyIndex!==null ? ('data-history-idx="'+historyIndex+'"') : 'data-is-current="true"';
-
-    const specHTML = '<div class="spec-chip-row">'
-      + '<div class="spec-chip"><span class="l">Body</span><span class="v">'+fmt(inputs.bodyThickness)+'</span></div>'
-      + '<div class="spec-chip"><span class="l">EOE</span><span class="v">'+fmt(inputs.eoeThickness)+'</span></div>'
-      + '<div class="spec-chip"><span class="l">Mode</span><span class="v">'+inputs.mode+'-Pt</span></div>'
-      + '</div>';
-
-    let failureHTML = '';
-    if(record.overallStatus==='fail'){
-      const reasons = this._getFailureDetails(record);
-      if(reasons) failureHTML = '<div class="failure-banner">'+ICON_INFO.replace('viewBox="0 0 24 24"','viewBox="0 0 24 24"')+'<span>'+reasons+'</span></div>';
-    }
-
-    const items = [
-      {k:'Seam Thickness', l:'ST', v:fmt(results['Seam Thickness']), h:false},
-      {k:'Seam Length', l:'SL', v:fmt(results['Seam Length']), h:false},
-      {k:'Body Hook', l:'BH', v:fmt(results['Body Hook']), h:false},
-      {k:'Cover Hook', l:'CH', v:fmt(results['Cover Hook']), h:false},
-      {k:'%BHB', l:'BHB', v:fmt(results['%BHB'],0)+'%', h:true, type:'bhb'},
-      {k:'Freespace', l:'FS', v:fmt(results['Freespace']), h:true, type:'freespace'}
-    ];
-    const gridHTML = '<div class="stat-grid">'+items.map(i=>
-      '<div class="stat-tile"><span class="l">'+i.l+(i.h?('<span class="help-dot" '+dataAttr+' data-type="'+i.type+'">'+ICON_INFO+'</span>'):'')+'</span>'
-      + '<span class="v '+checks[i.k]+'">'+i.v+'</span></div>'
-    ).join('')+'</div>';
-
-    let overlapHTML = '<div class="overlap-block">';
-    overlapPoints.forEach((p,i)=>{
-      overlapHTML += '<div class="overlap-row"><span class="overlap-point">'+p.label+'</span><div class="overlap-metrics">'
-        + '<div class="overlap-metric"><small>Actual <span class="help-dot" '+dataAttr+' data-type="actual" data-point="'+i+'">'+ICON_INFO+'</span></small><span class="'+checks['actual_overlap_'+i]+'">'+fmt(p.actual)+'</span></div>'
-        + '<div class="overlap-metric"><small>% <span class="help-dot" '+dataAttr+' data-type="percent" data-point="'+i+'">'+ICON_INFO+'</span></small><span class="'+checks['percent_overlap_'+i]+'">'+fmt(p.percent,0)+'%</span></div>'
-        + '</div></div>';
-    });
-    overlapHTML += '<div class="overlap-row summary"><span class="overlap-point avg">AVG</span><div class="overlap-metrics">'
-      + '<div class="overlap-metric"><small>Avg Act</small><span class="'+checks['Actual Overlap']+'">'+fmt(results['Actual Overlap'])+'</span></div>'
-      + '<div class="overlap-metric"><small>Avg %</small><span class="'+checks['% Overlap']+'">'+fmt(results['% Overlap'],0)+'%</span></div>'
-      + '</div></div></div>';
-
-    let rawHTML = '';
-    if(showRaw){
-      const rawParams = ['Seam Thickness','Seam Length','Body Hook','Cover Hook'];
-      rawHTML = '<div class="raw-block"><div class="raw-title">Input Data</div>';
-      rawParams.forEach(key=>{
-        const values = inputs.measurements[key] || [];
-        const valsHTML = values.map(v=>'<span>'+fmt(v)+'</span>').join('<span class="sep">|</span>');
-        rawHTML += '<div class="raw-row"><span>'+key+'</span><div class="raw-values">'+valsHTML+'</div></div>';
-      });
-      rawHTML += '</div>';
-    }
-
-    return specHTML+failureHTML+gridHTML+overlapHTML+rawHTML;
-  }
-
-  _getFailureDetails(record){
-    const { checks, overlapPoints } = record;
-    const failures = [];
-    Object.entries(checks).forEach(([key,status])=>{
-      if(status==='fail'){
-        let name = key;
-        if(key.startsWith('actual_overlap_')) name = 'Act. Overlap '+overlapPoints[key.split('_').pop()].label;
-        else if(key.startsWith('percent_overlap_')) name = '% Overlap '+overlapPoints[key.split('_').pop()].label;
-        failures.push(name);
-      }
-    });
-    return failures.length ? 'Perlu perhatian: '+failures.join(', ') : '';
-  }
-
-  renderResult(data){
-    const statusLabel = data.overallStatus==='pass' ? 'LOLOS' : 'GAGAL';
-    const caption = data.overallStatus==='pass' ? 'Seluruh parameter dalam toleransi' : 'Ada parameter di luar toleransi';
-    const iconSVG = data.overallStatus==='pass'
-      ? '<svg viewBox="0 0 64 64" width="60" height="60" fill="none"><circle class="status-ring" cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3"/><path class="status-check" d="M19 33l8.5 8.5L46 21" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      : '<svg viewBox="0 0 64 64" width="60" height="60" fill="none"><circle class="status-ring" cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3"/><path class="status-check" d="M21 21l22 22M43 21L21 43" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-    const html = '<div class="card result-card '+(data.overallStatus==='fail'?'fail-status':'')+'" id="liveResultCard">'
-      + '<div class="result-status"><span class="status-icon-wrap">'+iconSVG+'</span>'
-      + '<span class="status-title">'+statusLabel+'</span><span class="status-caption">'+caption+'</span></div>'
-      + this.generateResultHTML(data, false)
-      + '</div>';
-    this.dom.resultContainer.innerHTML = html;
-
-    const card = document.getElementById('liveResultCard');
-    requestAnimationFrame(()=>{ requestAnimationFrame(()=>card.classList.add('show')); });
-
-    card.querySelectorAll('.stat-tile .v').forEach((el,i)=>{
-      const end = parseFloat(el.textContent);
-      if(isNaN(end)) return;
-      const decimals = el.textContent.includes('%') ? 0 : 2;
-      const suffix = el.textContent.includes('%') ? '%' : '';
-      animateValue(el, end, decimals, suffix, 120+i*70);
-    });
-    card.querySelectorAll('.overlap-metric span').forEach((el,i)=>{
-      const txt = el.textContent;
-      const end = parseFloat(txt);
-      if(isNaN(end)) return;
-      const decimals = txt.includes('%') ? 0 : 2;
-      const suffix = txt.includes('%') ? '%' : '';
-      animateValue(el, end, decimals, suffix, 500+i*40);
-    });
-
-    setTimeout(()=>{ this.dom.resultContainer.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
-  }
-
-  handleHelpClick(el){
-    const type = el.dataset.type;
-    const point = el.dataset.point ? parseInt(el.dataset.point) : null;
-    let record = null;
-    if(el.dataset.isCurrent) record = this.currentResult;
-    else { const idx = parseInt(el.dataset.historyIdx); record = this.storage.getHistory()[idx]; }
-    if(record) this.showBreakdown(record, type, point);
-  }
-
-  showBreakdown(record, type, pointIdx){
-    const { inputs, results, overlapPoints } = record;
-    const bt = inputs.bodyThickness, et = inputs.eoeThickness, m = inputs.measurements;
-    let title='', content='';
-    const getAvg = (p)=>results[p];
-    const calcDenom = (sl)=> (sl-(2*et+bt)).toFixed(3);
-
-    if(type==='actual'){
-      const pt = overlapPoints[pointIdx];
-      const sl=m['Seam Length'][pointIdx], bh=m['Body Hook'][pointIdx], ch=m['Cover Hook'][pointIdx];
-      title = 'Actual Overlap ('+pt.label+')';
-      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">(CH + BH + EOE) - SL</code>'
-        + '<span class="formula-label">Angka</span><code class="formula-math">('+fmt(ch)+' + '+fmt(bh)+' + '+fmt(et)+') - '+fmt(sl)+'</code>'
-        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(pt.actual)+' mm</span></div></div>';
-    } else if(type==='percent'){
-      const pt = overlapPoints[pointIdx];
-      const sl = m['Seam Length'][pointIdx];
-      const denom = calcDenom(sl);
-      title = '% Overlap ('+pt.label+')';
-      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">(Actual / (SL - (2×EOE + Body))) × 100</code>'
-        + '<span class="formula-label">Angka</span><code class="formula-math">('+fmt(pt.actual,3)+' / ('+fmt(sl)+' - (2×'+fmt(et)+' + '+fmt(bt)+'))) × 100</code>'
-        + '<code class="formula-math">('+fmt(pt.actual,3)+' / '+denom+') × 100</code>'
-        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(pt.percent,0)+'%</span></div></div>';
-    } else if(type==='bhb'){
-      const bhAvg = getAvg('Body Hook'), slAvg = getAvg('Seam Length');
-      const denom = calcDenom(slAvg);
-      title = '% BHb (Avg)';
-      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">((BH - Body) / (SL - (2×EOE + Body))) × 100</code>'
-        + '<span class="formula-label">Angka</span><code class="formula-math">(('+fmt(bhAvg)+' - '+fmt(bt)+') / ('+fmt(slAvg)+' - (2×'+fmt(et)+' + '+fmt(bt)+'))) × 100</code>'
-        + '<code class="formula-math">('+fmt(bhAvg-bt,3)+' / '+denom+') × 100</code>'
-        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(results['%BHB'],0)+'%</span></div></div>';
-    } else if(type==='freespace'){
-      const stAvg = getAvg('Seam Thickness');
-      title = 'Freespace';
-      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">ST - (3×EOE + 2×Body)</code>'
-        + '<span class="formula-label">Angka</span><code class="formula-math">'+fmt(stAvg)+' - (3×'+fmt(et)+' + 2×'+fmt(bt)+')</code>'
-        + '<code class="formula-math">'+fmt(stAvg)+' - '+fmt(3*et+2*bt,3)+'</code>'
-        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(results['Freespace'])+' mm</span></div></div>';
-    }
-    this.openSheet(title, content);
-  }
-}
-
-document.addEventListener('DOMContentLoaded', ()=>{ new App(); });
-})();
+  kpNavList(input){
+    const table = input.closest('.spc-table');
+    if(table){
+      const list = Array.from(table.querySelectorAll('input[inputmode="none"]'));
+      const rows = []; list.forEach(i=>{ if(!rows.includes(i.dataset.row)) rows.push(i.dataset.row); });
+      return list.sort((x,y)=> (parseInt(x.dataset.col,10)-parseInt(y.dataset.col,10)) || (rows.indexOf(x.data
