@@ -1962,4 +1962,550 @@ class App{
     if(table){
       const list = Array.from(table.querySelectorAll('input[inputmode="none"]'));
       const rows = []; list.forEach(i=>{ if(!rows.includes(i.dataset.row)) rows.push(i.dataset.row); });
-      return list.sort((x,y)=> (parseInt(x.dataset.col,10)-parseInt(y.dataset.col,10)) || (rows.indexOf(x.data
+      return list.sort((x,y)=> (parseInt(x.dataset.col,10)-parseInt(y.dataset.col,10)) || (rows.indexOf(x.dataset.row)-rows.indexOf(y.dataset.row)));
+    }
+    return this.kpVisibleInputs(input.closest('.view-panel') || input.closest('[id$="App"]'));
+  }
+  kpContext(){
+    if(this.activeApp==='doubleseam') return this.activeView==='calculator' ? 'calc' : (this.activeView==='settings' ? 'save' : 'none');
+    return 'go';
+  }
+  syncKeypadContext(){
+    const kp = this.dom.keypad; if(!kp) return;
+    const ctx = this.kpContext();
+    kp.dataset.ctx = ctx;
+    kp.classList.toggle('off', ctx==='none');
+    this.setKeypad(false);
+  }
+  syncKeypadKeys(input){
+    const dot = this.dom.keypad.querySelector('.key[data-k="."]');
+    const mode = input ? this.kpMode(input) : 'dec';
+    dot.textContent = mode==='time' ? ':' : (mode==='neg' ? '\u2212' : (mode==='int' ? '' : ','));
+    dot.classList.toggle('is-off', mode==='int');
+  }
+  runPrimaryAction(){
+    const app = this.activeApp;
+    if(app==='doubleseam'){
+      if(this.activeView==='calculator') this.handleCalculate();
+      else if(this.activeView==='settings'){ this.handleSaveSettings(); this.setKeypad(false); }
+    }
+    else if(app==='timing'){ this.timingCalculate(); this.setKeypad(false); }
+    else if(app==='spc-seamer'){ this.spcSeamerGenerate(); this.setKeypad(false); }
+    else if(app==='spc-slitter'){ this.spcSlitterGenerate(); this.setKeypad(false); }
+  }
+  initKeypad(){
+    const kp = this.dom.keypad;
+    if(!kp) return;
+    this.shell = kp.parentElement;
+    kp.addEventListener('mousedown', e=>e.preventDefault());
+    kp.addEventListener('pointerdown', e=>{
+      const key = e.target.closest('.key');
+      if(!key || key.hasAttribute('disabled')) return;
+      this.pressKey(key.dataset.k);
+    });
+    this.dom.keypadHandle.addEventListener('click', ()=>this.setKeypad(kp.classList.contains('collapsed')));
+    document.addEventListener('focusin', e=>{
+      const input = e.target;
+      if(!this.isKpInput(input)) return;
+      this.activeInput = input;
+      input.dataset.fresh = '1';
+      document.querySelectorAll('input.is-active').forEach(i=>{ if(i!==input) i.classList.remove('is-active'); });
+      input.classList.add('is-active');
+      try{ input.select(); }catch(err){}
+      this.syncKeypadKeys(input);
+      if(this.kpContext()!=='none'){ this.setKeypad(true); this.scrollInputIntoView(input); }
+    });
+    document.addEventListener('focusout', e=>{ if(this.isKpInput(e.target)) e.target.classList.remove('is-active'); });
+    document.addEventListener('pointerdown', e=>{
+      if(kp.classList.contains('collapsed')) return;
+      if(e.target.closest('#keypad,.sheet,.alert-box') || this.isKpInput(e.target)) return;
+      this.setKeypad(false);
+    });
+    this.syncKeypadContext();
+  }
+  setKeypad(open){
+    if(!this.dom.keypad) return;
+    const off = this.dom.keypad.classList.contains('off');
+    this.dom.keypad.classList.toggle('collapsed', !open);
+    if(this.shell) this.shell.classList.toggle('kp-open', !!open && !off);
+  }
+  scrollInputIntoView(input){
+    const area = this.dom.scrollArea;
+    const r = input.getBoundingClientRect();
+    const limit = window.innerHeight - 400;
+    if(r.bottom > limit) area.scrollBy({top: r.bottom - limit + 16, behavior:'smooth'});
+    else if(r.top < 130) area.scrollBy({top: r.top - 140, behavior:'smooth'});
+    const wrap = input.closest('.spc-table-wrap');
+    if(wrap){
+      const wr = wrap.getBoundingClientRect();
+      const delta = (r.left + r.width/2) - (wr.left + wr.width/2);
+      wrap.scrollBy({left: delta, behavior:'smooth'});
+    }
+  }
+  pressKey(k){
+    if(k==='eq'){ vibrate(16); this.runPrimaryAction(); return; }
+    const ctx = this.kpContext();
+    if(k==='ac' && ctx==='calc'){ vibrate(12); this.clearCalculatorInputs(); return; }
+    let input = (this.activeInput && this.activeInput.offsetParent!==null && this.kpContainer().contains(this.activeInput)) ? this.activeInput : null;
+    if(!input){
+      const list = this.kpVisibleInputs();
+      if(!list.length) return;
+      input = list[0]; input.focus({preventScroll:true});
+    }
+    vibrate(7);
+    const mode = this.kpMode(input);
+    if(k==='next' || k==='prev'){
+      const list = this.kpNavList(input);
+      const idx = list.indexOf(input);
+      const t = list[Math.max(0, Math.min(list.length-1, idx + (k==='next'?1:-1)))];
+      if(t) t.focus({preventScroll:true});
+      return;
+    }
+    const fresh = !!input.dataset.fresh;
+    let v = fresh ? '' : input.value;
+    if(k==='ac'){ v = ''; }
+    else if(k==='del'){ v = fresh ? '' : v.slice(0,-1); }
+    else if(k==='.'){
+      if(mode==='dec'){ if(v.includes('.')) return; v = (v===''?'0':v)+'.'; }
+      else if(mode==='time'){ if(v.includes(':') || v==='') return; v += ':'; }
+      else if(mode==='neg'){ if(v!=='') return; v = '-'; }
+      else return;
+    }
+    else if(/^[0-9]$/.test(k)){
+      if(mode==='dec' && v.includes('.') && v.split('.')[1].length>=2) return;
+      if(mode==='time' && /^\d{2}$/.test(v)) v += ':';
+      const max = parseInt(input.getAttribute('maxlength'),10);
+      if(max>0 && v.length>=max) return;
+      if(mode==='int' && !input.getAttribute('maxlength') && v.length>=(input.classList.contains('spc-cell-input')?3:6)) return;
+      v += k;
+    }
+    else return;
+    input.value = v;
+    delete input.dataset.fresh;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.classList.remove('bump'); void input.offsetWidth; input.classList.add('bump');
+  }
+
+  /* ---------- efek interaksi: ripple + haptic ---------- */
+  initFX(){
+    const sel = '.btn,.key,.icon-btn,.nav-btn,.tile-btn,.list-row.tappable,.segmented-opt,.mini-seg-opt,.picker-opt,.app-picker-btn,.alert-btn,.timing-add-stop-btn,.swipe-delete,.chip,.title-trailing-btn';
+    document.addEventListener('pointerdown', e=>{
+      const el = e.target.closest(sel);
+      if(!el || el.hasAttribute('disabled')) return;
+      const r = el.getBoundingClientRect();
+      const size = Math.max(r.width, r.height) * 1.6;
+      const dot = document.createElement('span');
+      dot.className = 'ripple';
+      dot.style.width = dot.style.height = size+'px';
+      dot.style.left = (e.clientX - r.left - size/2)+'px';
+      dot.style.top = (e.clientY - r.top - size/2)+'px';
+      el.appendChild(dot);
+      setTimeout(()=>dot.remove(), 650);
+      if(!el.classList.contains('key')) vibrate(4);
+    }, {passive:true});
+  }
+
+  clearCalculatorInputs(){
+    this.dom.measureBody.querySelectorAll('.measure-input').forEach(inp=>{ inp.value=''; inp.classList.remove('spec-fail'); });
+    this.dom.headNoInput.value = '';
+    this.dom.resultContainer.innerHTML = '';
+    this.setKeypad(true);
+    const first = this.dom.measureBody.querySelector('.measure-input');
+    if(first) first.focus({preventScroll:true});
+    vibrate(10);
+  }
+
+  /* ---------- calculate ---------- */
+  handleCalculate(){
+    const inputs = this.getCalculatorInputs();
+    if(!inputs) return;
+    const btn = this.dom.generateBtn;
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span><span>Menghitung…</span>';
+    btn.setAttribute('disabled','');
+    setTimeout(()=>{
+      try{
+        const profile = this.storage.getActiveProfile();
+        const resultData = this.calculator.calculate(inputs, profile.standards);
+        resultData.standards = JSON.parse(JSON.stringify(profile.standards));
+        this.currentResult = resultData;
+        this.storage.addHistory(resultData);
+        this.logActivityToFirebase(resultData);
+        this.renderResult(resultData);
+        this.setKeypad(false);
+        if(this.activeInput) this.activeInput.blur();
+        vibrate(resultData.overallStatus==='pass' ? [12] : [12,40,12]);
+      }catch(err){
+        console.error('Gagal menghitung:', err);
+        this.showToast('Gagal menghitung: '+(err.message||'terjadi kesalahan tak terduga'));
+      }finally{
+        btn.innerHTML = originalHTML;
+        btn.removeAttribute('disabled');
+      }
+    }, 380);
+  }
+
+  /* ---------- render: profile select / list ---------- */
+  renderAll(){
+    const active = this.storage.getActiveProfile();
+    this.dom.profileValue.textContent = active.name;
+    this.renderProfileList();
+    this.renderSettingsForms();
+    if(this.activeView==='history') this.renderHistoryList();
+  }
+
+  renderProfileList(){
+    const profiles = this.storage.getProfiles();
+    const activeId = this.storage.getActiveProfileId();
+    this.dom.profileListContainer.innerHTML = Object.entries(profiles).map(([id,p])=>{
+      const trailing = id==='default'
+        ? '<span class="default-tag">Default</span>'
+        : '<button class="icon-btn danger profile-delete-btn" data-id="'+id+'" style="width:30px;height:30px;">'+ICON_MINUS_CIRCLE+'</button>';
+      return '<div class="list-row tappable profile-row'+(id===activeId?' active-profile':'')+'" data-id="'+id+'">'
+        + '<div class="profile-row-inner"><span class="row-label">'+p.name+'</span>'
+        + '<svg class="profile-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>'
+        + trailing + '</div>';
+    }).join('');
+
+    this.dom.profileListContainer.querySelectorAll('.profile-row').forEach(row=>{
+      row.addEventListener('click', (e)=>{
+        if(e.target.closest('.profile-delete-btn')) return;
+        this.storage.setActiveProfile(row.dataset.id);
+        this.renderAll();
+        vibrate(6);
+      });
+    });
+    this.dom.profileListContainer.querySelectorAll('.profile-delete-btn').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        this.openAlert('Hapus Profile?', 'Standar dan pengaturan pada profile ini akan dihapus permanen.', [
+          {text:'Batal', style:'cancel'},
+          {text:'Hapus', style:'destructive', onClick:()=>{ this.storage.deleteProfile(btn.dataset.id); this.renderAll(); }}
+        ]);
+      });
+    });
+  }
+
+  handleAddProfile(){
+    const name = this.dom.newProfileName.value.trim();
+    if(!name) return;
+    this.storage.addProfile(name);
+    this.dom.newProfileName.value = '';
+    this.renderAll();
+    vibrate(10);
+  }
+
+  /* ---------- settings forms ---------- */
+  renderSettingsForms(){
+    const profile = this.storage.getActiveProfile();
+    if(!profile) return;
+    this.dom.editingProfileName.textContent = profile.name;
+    const { standards } = profile;
+    const build = (keys)=> keys.map(key=>{
+      const s = standards[key] || {min:null,max:null};
+      const ico = ICO_MAP[key] || ['•','#8E8E93'];
+      return '<div class="setting-item"><span class="set-ico" style="background:color-mix(in srgb,'+ico[1]+' 16%, transparent);color:'+ico[1]+'">'+ico[0]+'</span><label>'+key+'</label><div class="setting-inputs">'
+        + '<input type="text" inputmode="none" autocomplete="off" class="mini-field" placeholder="Min" data-key="'+key+'" data-type="min" value="'+(s.min ?? '')+'">'
+        + '<span class="field-dash">–</span>'
+        + '<input type="text" inputmode="none" autocomplete="off" class="mini-field" placeholder="Max" data-key="'+key+'" data-type="max" value="'+(s.max ?? '')+'">'
+        + '</div></div>';
+    }).join('');
+    this.dom.panelGeneral.innerHTML = build(['Seam Thickness','Seam Length','Body Hook','Cover Hook','%BHB','Freespace']);
+    this.dom.panelOverlap.innerHTML = build(['Actual Overlap','% Overlap']);
+  }
+
+  handleSaveSettings(){
+    const activeId = this.storage.getActiveProfileId();
+    const currentProfile = this.storage.getActiveProfile();
+    const newStandards = JSON.parse(JSON.stringify(currentProfile.standards));
+    document.querySelectorAll('#view-settings input[data-key]').forEach(input=>{
+      const { key, type } = input.dataset;
+      const val = input.value.trim();
+      if(!newStandards[key]) newStandards[key] = {min:null,max:null};
+      newStandards[key][type] = val==='' ? null : parseFloat(val);
+    });
+    this.storage.updateStandards(activeId, newStandards);
+    const label = this.dom.saveLabel, icon = this.dom.saveIcon;
+    const prevLabel = label.textContent;
+    icon.innerHTML = '<path d="M5 13l4 4L19 7"/>';
+    label.textContent = 'Tersimpan';
+    vibrate(12);
+    setTimeout(()=>{ icon.innerHTML = '<path d="M12 5v14M5 12h14"/>'; label.textContent = prevLabel; }, 1400);
+  }
+
+  handleResetStandards(){
+    this.openAlert('Reset Standar?', 'Nilai toleransi profile ini akan dikembalikan ke pengaturan pabrik.', [
+      {text:'Batal', style:'cancel'},
+      {text:'Reset', style:'destructive', onClick:()=>{
+        const activeId = this.storage.getActiveProfileId();
+        this.storage.updateStandards(activeId, this.storage.getDefaultStandards());
+        this.renderSettingsForms();
+      }}
+    ]);
+  }
+
+  /* ---------- history ---------- */
+  handleClearHistory(){
+    this.openAlert('Hapus Semua Riwayat?', 'Seluruh log pengukuran yang tersimpan akan dihapus permanen.', [
+      {text:'Batal', style:'cancel'},
+      {text:'Hapus Semua', style:'destructive', onClick:()=>{ this.storage.clearHistory(); this.renderHistoryList(); }}
+    ]);
+  }
+
+  renderHistoryList(){
+    const history = this.storage.getHistory();
+    if(history.length===0){
+      this.dom.historyListContainer.innerHTML =
+        '<div class="empty-state">'
+        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>'
+        + '<h4>Belum Ada Pengukuran</h4><p>Hasil kalkulasi akan muncul di sini.</p></div>';
+      return;
+    }
+    this.dom.historyListContainer.innerHTML = history.map((record, index)=>{
+      const date = new Date(record.timestamp).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'});
+      const headText = record.inputs.headNo ? ('H#'+record.inputs.headNo) : '';
+      const statusLabel = record.overallStatus==='pass' ? 'LOLOS' : 'GAGAL';
+      return '<div class="swipe-wrap" data-timestamp="'+record.timestamp+'">'
+        + '<div class="swipe-actions"><button class="swipe-delete" data-timestamp="'+record.timestamp+'">'+ICON_TRASH+'<span>Hapus</span></button></div>'
+        + '<div class="swipe-content"><div class="card history-card '+record.overallStatus+'" data-index="'+index+'">'
+        + '<div class="history-head"><div class="history-meta"><span class="history-profile">'+record.inputs.profileName+'</span><span class="history-date">'+date+'</span></div>'
+        + '<span class="status-pill '+record.overallStatus+'">'+statusLabel+(headText?(' · '+headText):'')+'</span></div>'
+        + '<div class="history-details">'+this.generateResultHTML(record, true, index)+'</div>'
+        + '</div></div></div>';
+    }).join('');
+
+    this.dom.historyListContainer.querySelectorAll('.swipe-content').forEach(el=>this.makeSwipeable(el));
+  }
+
+  makeSwipeable(contentEl){
+    const wrap = contentEl.closest('.swipe-wrap');
+    let startX=0, startY=0, curX=0, dragging=false, decided=false, open=false;
+    const OPEN_X = -84;
+    const onDown = (e)=>{
+      startX = (e.touches?e.touches[0].clientX:e.clientX);
+      startY = (e.touches?e.touches[0].clientY:e.clientY);
+      dragging=true; decided=false;
+    };
+    const onMove = (e)=>{
+      if(!dragging) return;
+      const x = (e.touches?e.touches[0].clientX:e.clientX);
+      const y = (e.touches?e.touches[0].clientY:e.clientY);
+      const dx = x-startX, dy = y-startY;
+      if(!decided){
+        if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>8) decided='h';
+        else if(Math.abs(dy)>8) decided='v';
+        else return;
+      }
+      if(decided!=='h') return;
+      let base = open ? OPEN_X : 0;
+      let next = base + dx;
+      next = Math.max(OPEN_X-16, Math.min(0, next));
+      curX = next;
+      contentEl.style.transition = 'none';
+      contentEl.style.transform = 'translateX('+next+'px)';
+    };
+    const onUp = ()=>{
+      if(!dragging) return;
+      dragging=false;
+      contentEl.style.transition = '';
+      if(decided==='h'){
+        if(curX < OPEN_X/2){ contentEl.style.transform='translateX('+OPEN_X+'px)'; open=true; }
+        else { contentEl.style.transform='translateX(0)'; open=false; }
+      } else if(decided!=='h' && open){
+        contentEl.style.transform='translateX(0)'; open=false;
+      }
+      decided=false;
+    };
+    contentEl.addEventListener('mousedown', onDown);
+    contentEl.addEventListener('touchstart', onDown, {passive:true});
+    window.addEventListener('mousemove', onMove);
+    contentEl.addEventListener('touchmove', onMove, {passive:true});
+    window.addEventListener('mouseup', onUp);
+    contentEl.addEventListener('touchend', onUp);
+
+    const delBtn = wrap.querySelector('.swipe-delete');
+    delBtn.addEventListener('click', ()=>{
+      const ts = parseFloat(wrap.dataset.timestamp);
+      wrap.style.transition = 'max-height .3s var(--ease-out), opacity .3s var(--ease-out), margin .3s var(--ease-out)';
+      wrap.style.maxHeight = wrap.offsetHeight+'px';
+      requestAnimationFrame(()=>{
+        wrap.style.maxHeight = '0px';
+        wrap.style.opacity = '0';
+        wrap.style.marginBottom = '0px';
+      });
+      vibrate(14);
+      setTimeout(()=>{ this.storage.deleteHistoryAt(ts); this.renderHistoryList(); }, 300);
+    });
+  }
+
+  toggleHistoryDetail(cardEl){
+    const wrapper = cardEl.querySelector('.history-details');
+    const isOpen = cardEl.classList.contains('expanded');
+    document.querySelectorAll('.history-card.expanded').forEach(c=>{
+      if(c!==cardEl){ c.classList.remove('expanded'); c.querySelector('.history-details').style.maxHeight = null; }
+    });
+    if(isOpen){ cardEl.classList.remove('expanded'); wrapper.style.maxHeight = null; }
+    else { cardEl.classList.add('expanded'); wrapper.style.maxHeight = wrapper.scrollHeight+'px'; }
+  }
+
+  /* ---------- result rendering ---------- */
+  generateResultHTML(record, showRaw, historyIndex){
+    const { inputs, results, checks, overlapPoints } = record;
+    const dataAttr = historyIndex!==undefined && historyIndex!==null ? ('data-history-idx="'+historyIndex+'"') : 'data-is-current="true"';
+
+    const specHTML = '<div class="spec-chip-row">'
+      + '<div class="spec-chip"><span class="l">Body</span><span class="v">'+fmt(inputs.bodyThickness)+'</span></div>'
+      + '<div class="spec-chip"><span class="l">EOE</span><span class="v">'+fmt(inputs.eoeThickness)+'</span></div>'
+      + '<div class="spec-chip"><span class="l">Mode</span><span class="v">'+inputs.mode+'-Pt</span></div>'
+      + '</div>';
+
+    let failureHTML = '';
+    if(record.overallStatus==='fail'){
+      const reasons = this._getFailureDetails(record);
+      if(reasons) failureHTML = '<div class="failure-banner">'+ICON_INFO.replace('viewBox="0 0 24 24"','viewBox="0 0 24 24"')+'<span>'+reasons+'</span></div>';
+    }
+
+    const items = [
+      {k:'Seam Thickness', l:'ST', v:fmt(results['Seam Thickness']), h:false},
+      {k:'Seam Length', l:'SL', v:fmt(results['Seam Length']), h:false},
+      {k:'Body Hook', l:'BH', v:fmt(results['Body Hook']), h:false},
+      {k:'Cover Hook', l:'CH', v:fmt(results['Cover Hook']), h:false},
+      {k:'%BHB', l:'BHB', v:fmt(results['%BHB'],0)+'%', h:true, type:'bhb'},
+      {k:'Freespace', l:'FS', v:fmt(results['Freespace']), h:true, type:'freespace'}
+    ];
+    const gridHTML = '<div class="stat-grid">'+items.map(i=>
+      '<div class="stat-tile"><span class="l">'+i.l+(i.h?('<span class="help-dot" '+dataAttr+' data-type="'+i.type+'">'+ICON_INFO+'</span>'):'')+'</span>'
+      + '<span class="v '+checks[i.k]+'">'+i.v+'</span></div>'
+    ).join('')+'</div>';
+
+    let overlapHTML = '<div class="overlap-block">';
+    overlapPoints.forEach((p,i)=>{
+      overlapHTML += '<div class="overlap-row"><span class="overlap-point">'+p.label+'</span><div class="overlap-metrics">'
+        + '<div class="overlap-metric"><small>Actual <span class="help-dot" '+dataAttr+' data-type="actual" data-point="'+i+'">'+ICON_INFO+'</span></small><span class="'+checks['actual_overlap_'+i]+'">'+fmt(p.actual)+'</span></div>'
+        + '<div class="overlap-metric"><small>% <span class="help-dot" '+dataAttr+' data-type="percent" data-point="'+i+'">'+ICON_INFO+'</span></small><span class="'+checks['percent_overlap_'+i]+'">'+fmt(p.percent,0)+'%</span></div>'
+        + '</div></div>';
+    });
+    overlapHTML += '<div class="overlap-row summary"><span class="overlap-point avg">AVG</span><div class="overlap-metrics">'
+      + '<div class="overlap-metric"><small>Avg Act</small><span class="'+checks['Actual Overlap']+'">'+fmt(results['Actual Overlap'])+'</span></div>'
+      + '<div class="overlap-metric"><small>Avg %</small><span class="'+checks['% Overlap']+'">'+fmt(results['% Overlap'],0)+'%</span></div>'
+      + '</div></div></div>';
+
+    let rawHTML = '';
+    if(showRaw){
+      const rawParams = ['Seam Thickness','Seam Length','Body Hook','Cover Hook'];
+      rawHTML = '<div class="raw-block"><div class="raw-title">Input Data</div>';
+      rawParams.forEach(key=>{
+        const values = inputs.measurements[key] || [];
+        const valsHTML = values.map(v=>'<span>'+fmt(v)+'</span>').join('<span class="sep">|</span>');
+        rawHTML += '<div class="raw-row"><span>'+key+'</span><div class="raw-values">'+valsHTML+'</div></div>';
+      });
+      rawHTML += '</div>';
+    }
+
+    return specHTML+failureHTML+gridHTML+overlapHTML+rawHTML;
+  }
+
+  _getFailureDetails(record){
+    const { checks, overlapPoints } = record;
+    const failures = [];
+    Object.entries(checks).forEach(([key,status])=>{
+      if(status==='fail'){
+        let name = key;
+        if(key.startsWith('actual_overlap_')) name = 'Act. Overlap '+overlapPoints[key.split('_').pop()].label;
+        else if(key.startsWith('percent_overlap_')) name = '% Overlap '+overlapPoints[key.split('_').pop()].label;
+        failures.push(name);
+      }
+    });
+    return failures.length ? 'Perlu perhatian: '+failures.join(', ') : '';
+  }
+
+  renderResult(data){
+    const statusLabel = data.overallStatus==='pass' ? 'LOLOS' : 'GAGAL';
+    const caption = data.overallStatus==='pass' ? 'Seluruh parameter dalam toleransi' : 'Ada parameter di luar toleransi';
+    const iconSVG = data.overallStatus==='pass'
+      ? '<svg viewBox="0 0 64 64" width="60" height="60" fill="none"><circle class="status-ring" cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3"/><path class="status-check" d="M19 33l8.5 8.5L46 21" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 64 64" width="60" height="60" fill="none"><circle class="status-ring" cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3"/><path class="status-check" d="M21 21l22 22M43 21L21 43" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    const html = '<div class="card result-card '+(data.overallStatus==='fail'?'fail-status':'')+'" id="liveResultCard">'
+      + '<div class="result-status"><span class="status-icon-wrap">'+iconSVG+'</span>'
+      + '<span class="status-title">'+statusLabel+'</span><span class="status-caption">'+caption+'</span></div>'
+      + this.generateResultHTML(data, false)
+      + '</div>';
+    this.dom.resultContainer.innerHTML = html;
+
+    const card = document.getElementById('liveResultCard');
+    requestAnimationFrame(()=>{ requestAnimationFrame(()=>card.classList.add('show')); });
+
+    card.querySelectorAll('.stat-tile .v').forEach((el,i)=>{
+      const end = parseFloat(el.textContent);
+      if(isNaN(end)) return;
+      const decimals = el.textContent.includes('%') ? 0 : 2;
+      const suffix = el.textContent.includes('%') ? '%' : '';
+      animateValue(el, end, decimals, suffix, 120+i*70);
+    });
+    card.querySelectorAll('.overlap-metric span').forEach((el,i)=>{
+      const txt = el.textContent;
+      const end = parseFloat(txt);
+      if(isNaN(end)) return;
+      const decimals = txt.includes('%') ? 0 : 2;
+      const suffix = txt.includes('%') ? '%' : '';
+      animateValue(el, end, decimals, suffix, 500+i*40);
+    });
+
+    setTimeout(()=>{ this.dom.resultContainer.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
+  }
+
+  handleHelpClick(el){
+    const type = el.dataset.type;
+    const point = el.dataset.point ? parseInt(el.dataset.point) : null;
+    let record = null;
+    if(el.dataset.isCurrent) record = this.currentResult;
+    else { const idx = parseInt(el.dataset.historyIdx); record = this.storage.getHistory()[idx]; }
+    if(record) this.showBreakdown(record, type, point);
+  }
+
+  showBreakdown(record, type, pointIdx){
+    const { inputs, results, overlapPoints } = record;
+    const bt = inputs.bodyThickness, et = inputs.eoeThickness, m = inputs.measurements;
+    let title='', content='';
+    const getAvg = (p)=>results[p];
+    const calcDenom = (sl)=> (sl-(2*et+bt)).toFixed(3);
+
+    if(type==='actual'){
+      const pt = overlapPoints[pointIdx];
+      const sl=m['Seam Length'][pointIdx], bh=m['Body Hook'][pointIdx], ch=m['Cover Hook'][pointIdx];
+      title = 'Actual Overlap ('+pt.label+')';
+      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">(CH + BH + EOE) - SL</code>'
+        + '<span class="formula-label">Angka</span><code class="formula-math">('+fmt(ch)+' + '+fmt(bh)+' + '+fmt(et)+') - '+fmt(sl)+'</code>'
+        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(pt.actual)+' mm</span></div></div>';
+    } else if(type==='percent'){
+      const pt = overlapPoints[pointIdx];
+      const sl = m['Seam Length'][pointIdx];
+      const denom = calcDenom(sl);
+      title = '% Overlap ('+pt.label+')';
+      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">(Actual / (SL - (2×EOE + Body))) × 100</code>'
+        + '<span class="formula-label">Angka</span><code class="formula-math">('+fmt(pt.actual,3)+' / ('+fmt(sl)+' - (2×'+fmt(et)+' + '+fmt(bt)+'))) × 100</code>'
+        + '<code class="formula-math">('+fmt(pt.actual,3)+' / '+denom+') × 100</code>'
+        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(pt.percent,0)+'%</span></div></div>';
+    } else if(type==='bhb'){
+      const bhAvg = getAvg('Body Hook'), slAvg = getAvg('Seam Length');
+      const denom = calcDenom(slAvg);
+      title = '% BHb (Avg)';
+      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">((BH - Body) / (SL - (2×EOE + Body))) × 100</code>'
+        + '<span class="formula-label">Angka</span><code class="formula-math">(('+fmt(bhAvg)+' - '+fmt(bt)+') / ('+fmt(slAvg)+' - (2×'+fmt(et)+' + '+fmt(bt)+'))) × 100</code>'
+        + '<code class="formula-math">('+fmt(bhAvg-bt,3)+' / '+denom+') × 100</code>'
+        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(results['%BHB'],0)+'%</span></div></div>';
+    } else if(type==='freespace'){
+      const stAvg = getAvg('Seam Thickness');
+      title = 'Freespace';
+      content = '<div class="formula-card"><span class="formula-label">Formula</span><code class="formula-math">ST - (3×EOE + 2×Body)</code>'
+        + '<span class="formula-label">Angka</span><code class="formula-math">'+fmt(stAvg)+' - (3×'+fmt(et)+' + 2×'+fmt(bt)+')</code>'
+        + '<code class="formula-math">'+fmt(stAvg)+' - '+fmt(3*et+2*bt,3)+'</code>'
+        + '<div class="formula-result"><span class="rl">Hasil</span><span class="rv">'+fmt(results['Freespace'])+' mm</span></div></div>';
+    }
+    this.openSheet(title, content);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{ new App(); });
+})();
