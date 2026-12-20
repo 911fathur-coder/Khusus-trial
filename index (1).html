@@ -3,34 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#F2F3F5">
+<meta name="theme-color" content="#E9E9EB">
 <title>DS.Calc</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app-shell">
 
-  <div class="ambient" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
-
-  <div class="navbar" id="navbar">
+  <!-- ============ TOP BAR: tombol bulat + tab pil ============ -->
+  <div class="navbar has-tabs" id="navbar">
     <div class="navbar-inner">
-      <div class="navbar-brand">
-        <span class="brand-badge" id="brandBadge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 7v3M11 7v4M15 7v3M19 7v4"/></svg>
-        </span>
+      <button class="nav-btn" id="appMenuBtn" aria-label="Menu Aplikasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>
+      </button>
+      <div class="navbar-center">
+        <div class="pill-tabs" id="tabSegmented">
+          <div class="segmented-indicator" id="tabIndicator"></div>
+          <button class="segmented-opt active" data-view="calculator">Hitung</button>
+          <button class="segmented-opt" data-view="history">Riwayat</button>
+          <button class="segmented-opt" data-view="settings">Atur</button>
+        </div>
         <span class="navbar-compact-title" id="navCompactTitle">Kalkulator</span>
       </div>
-      <div class="navbar-actions">
-        <button class="icon-btn" id="appMenuBtn" aria-label="Menu Aplikasi">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>
-        </button>
-        <button class="icon-btn" id="themeToggle" aria-label="Ganti Tema">
-          <span class="theme-icon-wrap">
-            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity=".25"/><path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
-            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="currentColor" fill-opacity=".25"/></svg>
-          </span>
-        </button>
-      </div>
+      <button class="nav-btn" id="themeToggle" aria-label="Ganti Tema">
+        <span class="theme-icon-wrap">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity=".25"/><path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" fill="currentColor" fill-opacity=".25"/></svg>
+        </span>
+      </button>
     </div>
   </div>
   <div class="offline-banner" id="offlineBanner">
@@ -41,118 +41,61 @@
   <div class="scroll-area" id="scrollArea">
     <div class="scroll-inner">
 
-      <div class="large-title-block">
-        <div class="large-title-row">
-          <div>
-            <h1 class="large-title" id="largeTitle">Kalkulator</h1>
-            <div class="large-title-sub" id="largeTitleSub">DS.CALC · PRESENTED BY FATHUR</div>
-          </div>
-          <button class="title-trailing-btn" id="clearHistoryBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12z"/></svg>
-            Hapus
-          </button>
+      <div class="page-head">
+        <span class="brand-badge" id="brandBadge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 7v3M11 7v4M15 7v3M19 7v4"/></svg>
+        </span>
+        <div class="page-head-text">
+          <h1 class="large-title" id="largeTitle">Kalkulator</h1>
+          <div class="large-title-sub" id="largeTitleSub">DS.CALC · PRESENTED BY FATHUR</div>
         </div>
+        <button class="title-trailing-btn" id="clearHistoryBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6h12z"/></svg>
+          Hapus
+        </button>
       </div>
 
       <!-- ============ APP: DOUBLE SEAM ============ -->
       <div id="doubleSeamApp">
-
-        <!-- dock mengambang (tab bawah) -->
-        <div class="dock" id="tabSegmented">
-          <div class="segmented-indicator" id="tabIndicator"></div>
-          <button class="segmented-opt active" data-view="calculator">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 8h8M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01"/></svg>
-            <span>Kalkulator</span>
-          </button>
-          <button class="segmented-opt" data-view="history">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-            <span>Riwayat</span>
-          </button>
-          <button class="segmented-opt" data-view="settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
-            <span>Atur</span>
-          </button>
-        </div>
-
         <div class="view-stack">
 
-          <!-- CALCULATOR -->
+          <!-- KALKULATOR -->
           <section class="view-panel active" id="view-calculator">
-            <div>
-              <div class="group-header">Setup &amp; Parameter</div>
-              <div class="card">
-                <div class="list-row has-icon tappable" id="rowProfile">
-                  <span class="row-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity=".2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
-                  <span class="row-label">Profile Standard</span>
-                  <div class="row-trailing"><span class="row-value" id="profileValue">Default</span>
-                    <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-                  </div>
-                </div>
-                <div class="list-row has-icon">
-                  <span class="row-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="12" r="3.5"/></svg></span>
-                  <span class="row-label">Mode</span>
-                  <div class="mini-segmented" id="modeSegmented" style="width:128px;">
-                    <div class="mini-seg-indicator" id="modeIndicator" style="transform:translateX(100%)"></div>
-                    <button class="mini-seg-opt" data-mode="1" style="flex:1;">1-Pt</button>
-                    <button class="mini-seg-opt active" data-mode="3" style="flex:1;">3-Pt</button>
-                  </div>
-                </div>
-                <div class="list-row has-icon">
-                  <span class="row-icon c-deep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg></span>
-                  <span class="row-label">No. Head</span>
-                  <input class="row-field" id="headNoInput" inputmode="numeric" placeholder="Opsional">
-                </div>
-              </div>
-            </div>
 
-            <div>
-              <div class="group-header">Spesifikasi Material</div>
-              <div class="card">
-                <div class="list-row has-icon tappable" id="rowBody">
-                  <span class="row-icon c-yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="currentColor" fill-opacity=".22"/><path d="M3 13l9 5 9-5"/></svg></span>
-                  <span class="row-label">Tebal Body (mm)</span>
-                  <div class="row-trailing"><span class="row-value" id="bodyValue">0.16</span>
-                    <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-                  </div>
-                </div>
-                <div class="list-row has-icon tappable" id="rowEoe">
-                  <span class="row-icon c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="12" r="4.5"/></svg></span>
-                  <span class="row-label">Tebal EOE (mm)</span>
-                  <div class="row-trailing"><span class="row-value" id="eoeValue">0.22</span>
-                    <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div class="group-header">Pengukuran Manual</div>
-              <div class="card measure-card">
-                <div id="measureHead"></div>
-                <div id="measureBody"></div>
-              </div>
-            </div>
-
-            <div>
-              <button class="btn btn-primary" id="generateBtn">
-                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2L4 14h6l-1 8 10-14h-7l1-6z"/></svg>
-                <span>Hitung</span>
+            <div class="setup">
+              <button class="tile-btn tile-wide" id="rowProfile">
+                <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+                <span class="tile-text"><small>Profile Standard</small><span id="profileValue">Default</span></span>
+                <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
               </button>
-              <button class="btn btn-destructive" id="clearBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                Bersihkan Data
-              </button>
+              <div class="tile-btn tile-mode">
+                <div class="mini-segmented" id="modeSegmented">
+                  <div class="mini-seg-indicator" id="modeIndicator" style="transform:translateX(100%)"></div>
+                  <button class="mini-seg-opt" data-mode="1">1-Pt</button>
+                  <button class="mini-seg-opt active" data-mode="3">3-Pt</button>
+                </div>
+              </div>
+              <button class="tile-btn" id="rowBody"><small>Body (mm)</small><b id="bodyValue">0.16</b></button>
+              <button class="tile-btn" id="rowEoe"><small>EOE (mm)</small><b id="eoeValue">0.22</b></button>
+              <label class="tile-btn tile-input"><small>No. Head</small><input id="headNoInput" inputmode="none" autocomplete="off" data-kp="int" placeholder="—"></label>
+            </div>
+
+            <div>
+              <div id="measureHead" class="hidden"></div>
+              <div class="card measure-card" id="measureBody"></div>
             </div>
 
             <div id="resultContainer"></div>
+
+            <button class="hidden" id="clearBtn" aria-hidden="true" tabindex="-1"></button>
           </section>
 
-          <!-- HISTORY -->
+          <!-- RIWAYAT -->
           <section class="view-panel" id="view-history">
             <div id="historyListContainer"></div>
           </section>
 
-          <!-- SETTINGS -->
+          <!-- ATUR -->
           <section class="view-panel" id="view-settings">
             <div class="settings-section">
               <div class="group-header">Profiles</div>
@@ -161,21 +104,22 @@
                 <div class="add-row">
                   <input id="newProfileName" placeholder="Nama profile baru…">
                   <button class="icon-btn" id="addProfileBtn" aria-label="Tambah profile">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                   </button>
                 </div>
               </div>
             </div>
 
             <div class="settings-section">
-              <div class="group-header">Edit Standard — <span class="editing-name" id="editingProfileName"></span></div>
-              <div class="segmented size-sm" id="settingsSegmented" style="margin-bottom:14px;">
+              <div class="group-header">Standar Umum — <span class="editing-name" id="editingProfileName"></span></div>
+              <div class="segmented size-sm" id="settingsSegmented">
                 <div class="segmented-indicator" id="settingsIndicator"></div>
                 <button class="segmented-opt active" data-panel="panel-general">Umum</button>
                 <button class="segmented-opt" data-panel="panel-overlap">Overlap</button>
               </div>
               <div class="card" id="panel-general"></div>
-              <div class="card hidden" id="panel-overlap"></div>
+              <div class="group-header">Standar Overlap</div>
+              <div class="card" id="panel-overlap"></div>
 
               <div class="btn-row">
                 <button class="btn btn-secondary" id="resetStandardsBtn">Standar</button>
@@ -194,53 +138,28 @@
       <div id="timingOutputApp" class="hidden">
         <div>
           <div class="group-header">Jam Kerja Shift</div>
-          <div class="card">
-            <div class="list-row has-icon">
-              <span class="row-icon c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg></span>
-              <span class="row-label">Mulai</span>
-              <input class="row-field" id="timingStart" value="21:01" placeholder="HH:MM">
-            </div>
-            <div class="list-row has-icon">
-              <span class="row-icon c-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><rect x="9" y="9" width="6" height="6" rx="1.2" fill="currentColor"/></svg></span>
-              <span class="row-label">Selesai</span>
-              <input class="row-field" id="timingEnd" value="00:00" placeholder="HH:MM">
-            </div>
+          <div class="card time-hero">
+            <div class="time-col"><label>MULAI</label><input class="time-big" id="timingStart" value="21:01" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5"></div>
+            <span class="time-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            <div class="time-col"><label>SELESAI</label><input class="time-big" id="timingEnd" value="00:00" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5"></div>
           </div>
         </div>
 
         <div>
-          <div class="group-header">Konfigurasi Titik Cek</div>
-          <div class="card">
-            <div class="list-row has-icon">
-              <span class="row-icon c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg></span>
-              <span class="row-label">Jumlah Titik</span>
-              <input class="row-field" id="timingPoints" type="number" inputmode="numeric" value="10">
-            </div>
-            <div class="list-row has-icon">
-              <span class="row-icon c-yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></span>
-              <span class="row-label">Jarak Min (menit)</span>
-              <input class="row-field" id="timingMin" type="number" inputmode="numeric" value="17">
-            </div>
-            <div class="list-row has-icon">
-              <span class="row-icon c-deep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></span>
-              <span class="row-label">Jarak Max (menit)</span>
-              <input class="row-field" id="timingMax" type="number" inputmode="numeric" value="30">
-            </div>
+          <div class="group-header">Titik Cek</div>
+          <div class="num-grid">
+            <label class="num-tile"><small>Jumlah</small><input id="timingPoints" type="text" inputmode="none" autocomplete="off" data-kp="int" value="10"></label>
+            <label class="num-tile"><small>Min (mnt)</small><input id="timingMin" type="text" inputmode="none" autocomplete="off" data-kp="int" value="17"></label>
+            <label class="num-tile"><small>Max (mnt)</small><input id="timingMax" type="text" inputmode="none" autocomplete="off" data-kp="int" value="30"></label>
           </div>
         </div>
 
         <div>
           <div class="group-header">Jam Istirahat</div>
-          <div class="card">
-            <div class="list-row has-icon">
-              <span class="row-icon c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z" fill="currentColor" fill-opacity=".2"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/></svg></span>
-              <span class="row-label">Dari</span>
-              <input class="row-field" id="timingBreakStart" value="18:00" placeholder="HH:MM">
-            </div>
-            <div class="list-row has-icon">
-              <span class="row-icon c-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><path d="M12 7v5l3.5 2"/></svg></span>
-              <span class="row-label">Sampai</span>
-              <input class="row-field" id="timingBreakEnd" value="19:00" placeholder="HH:MM">
+          <div class="card range-card">
+            <span class="set-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/></svg></span>
+            <div class="range-fields">
+              <input id="timingBreakStart" value="18:00" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5"><i>—</i><input id="timingBreakEnd" value="19:00" placeholder="HH:MM" inputmode="none" autocomplete="off" data-kp="time" maxlength="5">
             </div>
           </div>
         </div>
@@ -257,14 +176,16 @@
         </div>
 
         <div>
-          <button class="btn btn-primary" id="timingGenerateBtn">
-            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2L4 14h6l-1 8 10-14h-7l1-6z"/></svg>
-            <span>Generate</span>
-          </button>
-          <button class="btn btn-destructive" id="timingResetBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            Reset
-          </button>
+          <div class="btn-row">
+            <button class="btn btn-destructive" id="timingResetBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Reset
+            </button>
+            <button class="btn btn-primary" id="timingGenerateBtn">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2L4 14h6l-1 8 10-14h-7l1-6z"/></svg>
+              <span>Generate</span>
+            </button>
+          </div>
         </div>
 
         <div id="timingGapMapWrap" class="hidden" style="margin-top:22px;">
@@ -361,6 +282,29 @@
     </div>
   </div>
 
+  <!-- PAPAN ANGKA (global, dipakai semua layar) -->
+  <div class="keypad off collapsed" id="keypad" data-ctx="calc">
+    <button class="keypad-handle" id="keypadHandle" aria-label="Buka/tutup papan angka"><span></span></button>
+    <div class="keys">
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key key-op" data-k="del" aria-label="Hapus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M13 9.5l5 5M18 9.5l-5 5"/></svg></button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key key-op" data-k="next" aria-label="Kolom berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key key-op" data-k="prev" aria-label="Kolom sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <button class="key key-fn" data-k="ac">AC</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key" data-k=".">,</button>
+      <button class="key key-eq" data-k="eq" id="generateBtn" aria-label="Jalankan"><svg class="ic-eq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg><svg class="ic-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>
+  </div>
+
   <!-- toast: island -->
   <div class="toast" id="toast">
     <span class="ic">
@@ -389,7 +333,7 @@
   <div class="gate-overlay" id="consentGate">
     <div class="gate-card">
       <div class="gate-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-4z" fill="currentColor" fill-opacity=".15"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-4z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
       </div>
       <h2 class="gate-title">Persetujuan Penyimpanan Data</h2>
       <p class="gate-message">Setiap data pengukuran yang Anda input dan hasil perhitungannya akan disimpan ke database untuk keperluan pencatatan &amp; audit kualitas. Dengan menekan "Setuju", Anda mengizinkan data tersebut disimpan.</p>
@@ -412,7 +356,7 @@
     </div>
   </div>
 
-  <!-- ============ DEVICE BLOCKED SCREEN (paling atas dari semua layer) ============ -->
+  <!-- ============ DEVICE BLOCKED SCREEN ============ -->
   <div class="device-blocked-screen" id="deviceBlockedScreen">
     <div class="device-blocked-icon">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -444,7 +388,7 @@
     <div class="dev-panel-body">
       <div class="dev-toolbar">
         <input type="text" id="devSearchInput" placeholder="Cari profile / device / No. Head…">
-        <div class="segmented size-sm" id="devStatusSegmented" style="margin-top:10px;margin-bottom:0;">
+        <div class="segmented size-sm" id="devStatusSegmented" style="margin-top:12px;margin-bottom:0;">
           <div class="segmented-indicator" id="devStatusIndicator"></div>
           <button class="segmented-opt active" data-status="all">Semua</button>
           <button class="segmented-opt" data-status="pass">Lolos</button>
@@ -458,7 +402,7 @@
 
 </div>
 
-<!-- Chart.js (dipakai grafik tren SPC Seamer) -->
+<!-- Chart.js (dipakai grafik tren SPC) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <!-- Firebase (Compat SDK — cocok dipakai tanpa bundler) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
